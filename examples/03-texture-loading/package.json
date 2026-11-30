@@ -5,8 +5,8 @@
   "type": "module",
   "dependencies": {
     "@kmamal/gpu": "*",
-    "@kmamal/sdl": "*",
-    "pngjs": "*"
+    "@kmamal/image": "*",
+    "@kmamal/sdl": "*"
   },
   "allowScripts": {
     "@kmamal/gpu": true,

@@ -15,7 +15,7 @@ Like the previous example, but renders directly to a window surface.
 ## [3. Creating a texture from an image](https://github.com/kmamal/gpu/tree/master/examples/03-texture-loading)
 
 This example shows one of many ways to get a buffer of pixels from a file on disk and then onto a texture.
-It uses the `pngjs` package to decode a `.png` file and show it on the screen.
+It uses the [`@kmamal/image`](https://www.npmjs.com/package/@kmamal/image) package to decode a `.png` file and show it on the screen.
 
 
 // TODO: more

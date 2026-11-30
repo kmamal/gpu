@@ -1,6 +1,6 @@
 import sdl from '@kmamal/sdl'
 import gpu from '@kmamal/gpu'
-import { PNG } from 'pngjs'
+import { decodeImage } from '@kmamal/image'
 
 import fs from 'node:fs'
 import path from 'node:path'
@@ -53,8 +53,7 @@ const indexBuffer = createBuffer(indices, gpu.GPUBufferUsage.INDEX)
 
 
 const pngFile = path.join(import.meta.dirname, 'assets/image.png')
-const pngData = await fs.promises.readFile(pngFile)
-const image = PNG.sync.read(pngData)
+const image = await decodeImage(await fs.promises.readFile(pngFile))
 
 const texture = device.createTexture({
 	size: { width: image.width, height: image.height },
