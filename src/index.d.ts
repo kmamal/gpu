@@ -807,8 +807,14 @@ interface GPUImageCopyExternalImageVideoFrame
   format?: "rgba";
 }
 
-interface GPUImageCopyExternalImageVideo {
+interface GPUImageCopyExternalImageVideoTrack {
   readonly currentFrame: GPUImageCopyExternalImageVideoFrame | null;
+}
+
+interface GPUImageCopyExternalImageVideo {
+  captureStream(): {
+    getVideoTracks(): GPUImageCopyExternalImageVideoTrack[];
+  };
 }
 
 interface GPUImageCopyExternalImage {
@@ -835,8 +841,8 @@ interface GPUImageCopyExternalImage {
    * <td>{@link GPUImageCopyExternalImageCanvas#height|GPUImageCopyExternalImageCanvas.height}
    * <tr>
    * <td>{@link GPUImageCopyExternalImageVideo}
-   * <td>{@link GPUImageCopyExternalImageVideoFrame#width|GPUImageCopyExternalImageVideo.currentFrame.width}
-   * <td>{@link GPUImageCopyExternalImageVideoFrame#height|GPUImageCopyExternalImageVideo.currentFrame.height}
+   * <td>The width of the current frame of its first video track
+   * <td>The height of the current frame of its first video track
    * </tbody>
    * </table>
    */

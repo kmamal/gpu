@@ -19,7 +19,10 @@ const rgbaFrame = (width, height) => {
 	return { width, height, displayWidth: width, displayHeight: height, format: 'rgba', planes: [ data ], data, timestamp: 0, duration: 0.1, segment: 0 }
 }
 
-const fakeVideo = (frame) => ({ width: 0, height: 0, videoWidth: frame?.width ?? 0, videoHeight: frame?.height ?? 0, currentFrame: frame })
+const fakeVideo = (frame) => {
+	const tracks = [ { kind: 'video', currentFrame: frame } ]
+	return { width: 0, height: 0, videoWidth: frame?.width ?? 0, videoHeight: frame?.height ?? 0, captureStream: () => ({ getVideoTracks: () => tracks }) }
+}
 
 const readTexture = async (texture, width, height) => {
 	const bytesPerRow = 256
@@ -63,6 +66,11 @@ T.test("rejects video elements without an rgba frame", async (t) => {
 	const texture = createTexture(2, 2)
 	t.throwsWith(
 		() => device.queue.copyExternalImageToTexture({ source: fakeVideo(null) }, { texture }, [ 2, 2 ]),
+		(error) => { t.equal(error.name, 'InvalidStateError') },
+	)
+	const audio = { captureStream: () => ({ getVideoTracks: () => [] }) }
+	t.throwsWith(
+		() => device.queue.copyExternalImageToTexture({ source: audio }, { texture }, [ 2, 2 ]),
 		(error) => { t.equal(error.name, 'InvalidStateError') },
 	)
 	const planar = { ...rgbaFrame(2, 2), format: 'yuv420p', data: undefined }

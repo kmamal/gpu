@@ -111,8 +111,12 @@ const resolveSource = (source) => {
 		throw new TypeError('source.source is not a supported image source')
 	}
 
-	if ('currentFrame' in source) {
-		const frame = source.currentFrame
+	if (typeof source.captureStream === 'function') {
+		const [ track ] = source.captureStream().getVideoTracks()
+		if (track === undefined) {
+			throw new DOMException('source.source has no video track', 'InvalidStateError')
+		}
+		const frame = track.currentFrame
 		if (frame === null || frame === undefined) {
 			throw new DOMException('source.source has no current frame', 'InvalidStateError')
 		}

@@ -127,9 +127,9 @@ The source can be canvas-like, image-like, or video-like:
   A canvas-like source is always taken to be straight, because `getImageData()` returns straight alpha.
   The pixels are converted when the source and `premultipliedAlpha` disagree, and copied as they are when they agree.
 
-- A video-like source must have a `currentFrame` property.
-  The current frame is copied as an image-like source, so the copy size is bounded by the frame's `width` and `height`, and its pixels are taken to be straight unless it has `premultiplied: true`.
-  If there is no current frame yet, the call throws an `InvalidStateError`.
+- A video-like source is an element with a `captureStream()` method, such as a `Video` from `@kmamal/media-elements`.
+  The `currentFrame` of its first video track is copied as an image-like source, so the copy size is bounded by the frame's `width` and `height`, and its pixels are taken to be straight unless it has `premultiplied: true`.
+  If there is no video track or no current frame yet, the call throws an `InvalidStateError`.
 
 The source `origin` can be either an array (`[x, y]`) or an object (`{x, y}`).
 The destination `origin` can be either an array (`[x, y, z]`) or an object (`{x, y, z}`).
