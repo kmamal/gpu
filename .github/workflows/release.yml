@@ -29,6 +29,7 @@ jobs:
         with:
           variant: sccache
           key: ${{ matrix.platform.os }}-${{ matrix.platform.arch }}
+          max-size: 500M
 
       - if: ${{ startsWith(matrix.platform.os, 'ubuntu-') && endsWith(matrix.platform.os, '-arm') }}
         run: |
