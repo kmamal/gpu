@@ -479,7 +479,7 @@ index cb70833c7..63b2fe276 100644
      Coverage* coverage = new Coverage();
      auto coverage_provider = Napi::Object::New(env);
 diff --git a/src/dawn/node/binding/AsyncRunner.cpp b/src/dawn/node/binding/AsyncRunner.cpp
-index 5f3f2a298..eb433b826 100644
+index 5f3f2a298..433008302 100644
 --- a/src/dawn/node/binding/AsyncRunner.cpp
 +++ b/src/dawn/node/binding/AsyncRunner.cpp
 @@ -27,12 +27,16 @@
@@ -499,7 +499,12 @@ index 5f3f2a298..eb433b826 100644
  // static
  std::shared_ptr<AsyncRunner> AsyncRunner::Create(dawn::native::Instance* instance) {
      auto runner = std::make_shared<AsyncRunner>(instance);
-@@ -44,6 +48,8 @@ AsyncRunner::AsyncRunner(dawn::native::Instance* instance) : instance_(instance)
+@@ -40,10 +44,12 @@ std::shared_ptr<AsyncRunner> AsyncRunner::Create(dawn::native::Instance* instanc
+     return runner;
+ }
+ 
+-AsyncRunner::AsyncRunner(dawn::native::Instance* instance) : instance_(instance) {}
++AsyncRunner::AsyncRunner(dawn::native::Instance* instance) : instance_(instance->Get()) {}
  
  void AsyncRunner::Begin(Napi::Env env) {
      DAWN_ASSERT(tasks_waiting_ != std::numeric_limits<decltype(tasks_waiting_)>::max());
@@ -539,7 +544,7 @@ index 5f3f2a298..eb433b826 100644
 +        self->process_events_queued_ = false;
 +
 +        auto tasks_before = self->tasks_waiting_;
-+        wgpuInstanceProcessEvents(self->instance_->Get());
++        wgpuInstanceProcessEvents(self->instance_.Get());
 +        auto now = std::chrono::steady_clock::now();
 +        if (self->tasks_waiting_ < tasks_before) {
 +            self->last_activity_ = now;
@@ -565,7 +570,7 @@ index 5f3f2a298..eb433b826 100644
  
  void AsyncRunner::Reject(Napi::Env env, interop::Promise<void> promise, Napi::Error error) {
 diff --git a/src/dawn/node/binding/AsyncRunner.h b/src/dawn/node/binding/AsyncRunner.h
-index 2fe3563f3..ec1dc600b 100644
+index 2fe3563f3..b51ba84ec 100644
 --- a/src/dawn/node/binding/AsyncRunner.h
 +++ b/src/dawn/node/binding/AsyncRunner.h
 @@ -31,6 +31,7 @@
@@ -576,8 +581,12 @@ index 2fe3563f3..ec1dc600b 100644
  #include <memory>
  #include <utility>
  
-@@ -74,6 +75,8 @@ class AsyncRunner {
-     const dawn::native::Instance* const instance_;
+@@ -71,9 +72,11 @@ class AsyncRunner {
+     void ScheduleProcessEvents(Napi::Env env);
+ 
+     std::weak_ptr<AsyncRunner> weak_this_;
+-    const dawn::native::Instance* const instance_;
++    const wgpu::Instance instance_;
      uint64_t tasks_waiting_ = 0;
      bool process_events_queued_ = false;
 +    uint32_t process_events_delay_ms_ = 0;
