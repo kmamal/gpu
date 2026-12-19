@@ -33,11 +33,11 @@
   "config": {
     "depotTools": {
       "url": "https://chromium.googlesource.com/chromium/tools/depot_tools.git",
-      "commit": "36a8df4ad006eaa0572fb446edb8145fe5403592"
+      "commit": "9c3cbc719d934c8f248ad21103c06abf6997404f"
     },
     "dawn": {
       "url": "https://dawn.googlesource.com/dawn",
-      "commit": "42d0e90fe3552a2a8e95ca8e506bc19bbda12729"
+      "commit": "0538bada48babf48af3401c0a34706536fd46a3d"
     }
   },
   "devDependencies": {
