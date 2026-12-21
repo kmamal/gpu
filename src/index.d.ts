@@ -3496,6 +3496,12 @@ declare namespace gpu {
     | "immediate"
     | "mailbox";
 
+  interface SurfaceCapabilities {
+    formats: GPUTextureFormat[];
+    presentModes: PresentMode[];
+    usage: GPUTextureUsageFlags;
+  }
+
   interface Renderer {
     getPreferredFormat(): GPUTextureFormat;
     getCurrentTexture(): GPUTexture;
@@ -3512,7 +3518,16 @@ declare namespace gpu {
     usage?: GPUTextureUsageFlags;
   }
 
+  interface GetWindowCapabilitiesOptions {
+    device: GPUDevice;
+    window: any;
+  }
+
   function create(args: string[]): GPU;
+
+  function getWindowCapabilities(
+    options: GetWindowCapabilitiesOptions
+  ): SurfaceCapabilities;
 
   function renderGPUDeviceToWindow(
     options: RenderGPUDeviceToWindowOptions

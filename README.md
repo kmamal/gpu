@@ -25,6 +25,7 @@ It can also draw straight to a window through [@kmamal/sdl](https://github.com/k
 
 - [Globals](#globals)
 - [gpu.create(flags)](#gpucreateflags)
+- [gpu.getWindowCapabilities(options)](#gpugetwindowcapabilitiesoptions)
 - [gpu.renderGPUDeviceToWindow(options)](#gpurendergpudevicetowindowoptions)
 - [class Renderer](#class-renderer)
   - [renderer.getPreferredFormat()](#renderergetpreferredformat)
@@ -47,6 +48,18 @@ The returned object is equivalent to the browser's [`GPU`](https://developer.moz
 Any flags passed to the `create()` function must be in the form of `'key=value'`.
 It is usually a good idea to pass at least the `'verbose=1'` flag to help with debugging.
 
+### gpu.getWindowCapabilities(options)
+
+- `options: <object>`
+  - `device: `[`<GPUDevice>`](http://developer.mozilla.org/en-US/docs/Web/API/GPUDevice) The device that will render to the window.
+  - `window: `[`<Window>`](https://github.com/kmamal/node-sdl?tab=readme-ov-file#class-window) The window to query.
+- Returns: `<object>` the capabilities of the window surface.
+  - `formats: `[`<GPUTextureFormat>`](https://developer.mozilla.org/en-US/docs/Web/API/GPUTextureFormat)`[]` The texture formats the surface supports.
+  - `presentModes: <string>[]` The present modes the surface supports.
+  - `usage: <number>` A combination of [`GPUTextureUsage`](https://developer.mozilla.org/en-US/docs/Web/API/GPUTextureUsage) flags that the surface texture supports.
+
+Use it before calling [`gpu.renderGPUDeviceToWindow()`](#gpurendergpudevicetowindowoptions) to find out which values of its `format`, `presentMode`, and `usage` options will work for the window.
+
 ### gpu.renderGPUDeviceToWindow(options)
 
 - `options: <object>`
@@ -60,8 +73,10 @@ It is usually a good idea to pass at least the `'verbose=1'` flag to help with d
 Creates a Renderer object that connects a device to a window, so the device renders directly to the window.
 
 Possible options for `presentMode` are `'fifo'`, `'fifoRelaxed'`, `'immediate'`, and `'mailbox'`.
+The `'fifo'` mode is always supported, and if the window does not support the requested `presentMode`, this function throws an error that lists the supported present modes.
 
 If the requested `format` is not supported by the window, this function throws an error that lists the supported formats.
+Use [`gpu.getWindowCapabilities()`](#gpugetwindowcapabilitiesoptions) to find out which formats, present modes, and usages the window supports.
 Use [`renderer.getPreferredFormat()`](#renderergetpreferredformat) to find out which format was chosen.
 If the format ends with `-srgb`, then you don't have to do any sRGB encoding; the hardware handles it for you.
 In the browser the default format is `'bgra8unorm'`, so the shaders have to do their own sRGB encoding.

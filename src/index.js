@@ -1,6 +1,7 @@
 const {
 	create,
 	renderGPUDeviceToWindow,
+	getWindowCapabilities,
 	globals,
 } = require('../dist/dawn.node')
 const { copyExternalImageToTexture, registerDevice } = require('./copy-external-image')
@@ -26,5 +27,6 @@ Object.defineProperty(globals.GPUQueue.prototype, 'copyExternalImageToTexture', 
 module.exports = {
 	create,
 	renderGPUDeviceToWindow,
+	getWindowCapabilities,
 	...globals,
 }

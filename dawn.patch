@@ -121,7 +121,7 @@ index f28474bfa..baddeb770 100644
      # Generate the NapiSymbols.h file from the Napi symbol list
      set(NAPI_SYMBOLS_H "${DAWN_NODE_GEN_DIR}/NapiSymbols.h")
 diff --git a/src/dawn/node/Module.cpp b/src/dawn/node/Module.cpp
-index cb70833c7..63b2fe276 100644
+index cb70833c7..fca4e94e8 100644
 --- a/src/dawn/node/Module.cpp
 +++ b/src/dawn/node/Module.cpp
 @@ -26,6 +26,9 @@
@@ -162,10 +162,32 @@ index cb70833c7..63b2fe276 100644
  Napi::Value CreateGPU(const Napi::CallbackInfo& info) {
      const auto& env = info.Env();
  
-@@ -71,6 +88,317 @@ Napi::Value CreateGPU(const Napi::CallbackInfo& info) {
+@@ -71,6 +88,420 @@ Napi::Value CreateGPU(const Napi::CallbackInfo& info) {
      return wgpu::interop::GPU::Create<wgpu::binding::GPU>(env, std::move(flags));
  }
  
++std::string FormatName(const Napi::Env& env, wgpu::TextureFormat wgpuFormat) {
++    wgpu::interop::GPUTextureFormat format;
++    wgpu::binding::Converter convert(env);
++    if (!convert(format, wgpuFormat)) {
++        return "";
++    }
++    return wgpu::interop::ToJS(env, format).As<Napi::String>().Utf8Value();
++}
++
++void* GetWindowGPUHandle(const Napi::Env& env, const Napi::Object& window) {
++    Napi::Value jsNative = window.Get("native");
++    if (env.IsExceptionPending()) {
++        return nullptr;
++    }
++    Napi::Value jsHandle = jsNative.IsObject() ? jsNative.As<Napi::Object>().Get("gpu") : env.Undefined();
++    if (!jsHandle.IsBuffer()) {
++        Napi::Error::New(env, "The window was not created with the { webgpu: true } option").ThrowAsJavaScriptException();
++        return nullptr;
++    }
++    return jsHandle.As<Napi::Buffer<char>>().Data();
++}
++
 +class Renderer : public Napi::ObjectWrap<Renderer> {
 +
 +public:
@@ -305,15 +327,6 @@ index cb70833c7..63b2fe276 100644
 +    wgpu::TextureFormat _format;
 +    wgpu::TextureUsage _usage;
 +
-+    static std::string _formatName(const Napi::Env& env, wgpu::TextureFormat wgpuFormat) {
-+        wgpu::interop::GPUTextureFormat format;
-+        wgpu::binding::Converter convert(env);
-+        if (!convert(format, wgpuFormat)) {
-+            return "";
-+        }
-+        return wgpu::interop::ToJS(env, format).As<Napi::String>().Utf8Value();
-+    }
-+
 +    static bool _statusNeedsReconfigure(wgpu::SurfaceGetCurrentTextureStatus status) {
 +        return status == wgpu::SurfaceGetCurrentTextureStatus::Outdated
 +            || status == wgpu::SurfaceGetCurrentTextureStatus::Timeout
@@ -356,17 +369,12 @@ index cb70833c7..63b2fe276 100644
 +    }
 +
 +    bool _createSurface(const Napi::Env& env) {
-+        Napi::Value jsNative = _window.Get("native");
-+        if (env.IsExceptionPending()) {
-+            return false;
-+        }
-+        Napi::Value jsHandle = jsNative.IsObject() ? jsNative.As<Napi::Object>().Get("gpu") : env.Undefined();
-+        if (!jsHandle.IsBuffer()) {
-+            Napi::Error::New(env, "The window was not created with the { webgpu: true } option").ThrowAsJavaScriptException();
++        void* handle = GetWindowGPUHandle(env, _window.Value());
++        if (!handle) {
 +            return false;
 +        }
 +
-+        _state->surface = wgpu::sdl::CreateSurfaceForWindow(_instance, jsHandle.As<Napi::Buffer<char>>().Data());
++        _state->surface = wgpu::sdl::CreateSurfaceForWindow(_instance, handle);
 +
 +        wgpu::SurfaceCapabilities capabilities;
 +        _state->surface.GetCapabilities(_adapter, &capabilities);
@@ -388,12 +396,37 @@ index cb70833c7..63b2fe276 100644
 +            if (!found) {
 +                std::string available;
 +                for (size_t i = 0; i < capabilities.formatCount; i++) {
-+                    available += (i == 0 ? "" : ", ") + _formatName(env, capabilities.formats[i]);
++                    available += (i == 0 ? "" : ", ") + FormatName(env, capabilities.formats[i]);
 +                }
 +                Napi::Error::New(env, "Format \"" + _requestedFormatName + "\" is not supported by the window surface. Supported formats: " + available).ThrowAsJavaScriptException();
 +                return false;
 +            }
 +            _format = _requestedFormat;
++        }
++
++        bool presentModeFound = false;
++        for (size_t i = 0; i < capabilities.presentModeCount; i++) {
++            if (capabilities.presentModes[i] == _presentMode) {
++                presentModeFound = true;
++                break;
++            }
++        }
++        if (!presentModeFound) {
++            std::string requested;
++            std::string available;
++            for (const auto& [name, mode] : wgpuPresentModes) {
++                if (mode == _presentMode) {
++                    requested = name;
++                }
++                for (size_t i = 0; i < capabilities.presentModeCount; i++) {
++                    if (capabilities.presentModes[i] == mode) {
++                        available += (available.empty() ? "" : ", ") + name;
++                        break;
++                    }
++                }
++            }
++            Napi::Error::New(env, "Present mode \"" + requested + "\" is not supported by the window surface. Supported present modes: " + available).ThrowAsJavaScriptException();
++            return false;
 +        }
 +
 +        _usage = wgpu::TextureUsage::RenderAttachment;
@@ -477,10 +510,80 @@ index cb70833c7..63b2fe276 100644
 +    return rendererCtor.New({ jsDevice, jsWindow, jsPresentMode, jsFormat, jsUsage });
 +}
 +
++Napi::Value GetWindowCapabilities(const Napi::CallbackInfo& info) {
++    const Napi::Env& env = info.Env();
++
++    if (info.Length() != 1) {
++        Napi::Error::New(env, "getWindowCapabilities expects exactly 1 argument").ThrowAsJavaScriptException();
++        return env.Undefined();
++    }
++    Napi::Value jsArg = info[0];
++
++    if (!jsArg.IsObject()) {
++        Napi::Error::New(env, "argument to getWindowCapabilities must be an object").ThrowAsJavaScriptException();
++        return env.Undefined();
++    }
++    Napi::Object jsObj = jsArg.ToObject();
++
++    Napi::Value jsDevice = jsObj.Get("device");
++    if (!jsDevice.IsObject()) {
++        Napi::Error::New(env, "device argument to getWindowCapabilities must be an object").ThrowAsJavaScriptException();
++        return env.Undefined();
++    }
++
++    Napi::Value jsWindow = jsObj.Get("window");
++    if (!jsWindow.IsObject()) {
++        Napi::Error::New(env, "window argument to getWindowCapabilities must be an object").ThrowAsJavaScriptException();
++        return env.Undefined();
++    }
++    Napi::Object window = jsWindow.As<Napi::Object>();
++
++    if (window.Get("destroyed").ToBoolean()) {
++        Napi::Error::New(env, "The window was destroyed").ThrowAsJavaScriptException();
++        return env.Undefined();
++    }
++
++    void* handle = GetWindowGPUHandle(env, window);
++    if (!handle) {
++        return env.Undefined();
++    }
++
++    auto* gpuDevice = static_cast<wgpu::binding::GPUDevice*>(wgpu::interop::GPUDevice::Unwrap(jsDevice.As<Napi::Object>()));
++    wgpu::Adapter adapter = gpuDevice->device_.GetAdapter();
++
++    wgpu::Surface surface = wgpu::sdl::CreateSurfaceForWindow(adapter.GetInstance(), handle);
++    wgpu::SurfaceCapabilities capabilities;
++    surface.GetCapabilities(adapter, &capabilities);
++
++    Napi::Array formats = Napi::Array::New(env);
++    for (size_t i = 0; i < capabilities.formatCount; i++) {
++        std::string name = FormatName(env, capabilities.formats[i]);
++        if (!name.empty()) {
++            formats.Set(formats.Length(), name);
++        }
++    }
++
++    Napi::Array presentModes = Napi::Array::New(env);
++    for (size_t i = 0; i < capabilities.presentModeCount; i++) {
++        for (const auto& [name, mode] : wgpuPresentModes) {
++            if (mode == capabilities.presentModes[i]) {
++                presentModes.Set(presentModes.Length(), name);
++                break;
++            }
++        }
++    }
++
++    Napi::Object result = Napi::Object::New(env);
++    result.Set("formats", formats);
++    result.Set("presentModes", presentModes);
++    result.Set("usage", Napi::Number::New(env, static_cast<uint32_t>(capabilities.usages)));
++    return result;
++}
++
  #ifdef DAWN_EMIT_COVERAGE
  struct Coverage {
      Coverage() : output_path_{GetOutputPath()} {
-@@ -112,6 +440,11 @@ NAPI_MODULE_EXPORT Napi::Object Initialize(Napi::Env env, Napi::Object exports)
+@@ -112,6 +543,12 @@ NAPI_MODULE_EXPORT Napi::Object Initialize(Napi::Env env, Napi::Object exports)
      // Export function that creates and returns the wgpu::interop::GPU interface
      exports.Set(Napi::String::New(env, "create"), Napi::Function::New<CreateGPU>(env));
  
@@ -488,6 +591,7 @@ index cb70833c7..63b2fe276 100644
 +    exports.Set(Napi::String::New(env, "renderGPUDeviceToWindow"), Napi::Function::New(env, [rendererCtor](const Napi::CallbackInfo& info) {
 +        return RenderGPUDeviceToWindow(*rendererCtor, info);
 +    }));
++    exports.Set(Napi::String::New(env, "getWindowCapabilities"), Napi::Function::New<GetWindowCapabilities>(env));
 +
  #ifdef DAWN_EMIT_COVERAGE
      Coverage* coverage = new Coverage();
