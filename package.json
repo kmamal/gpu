@@ -18,8 +18,6 @@
   "types": "./src/index.d.ts",
   "exports": "./src/index.js",
   "scripts": {
-    "install": "cd scripts && node install.mjs",
-    "download-release": "cd scripts && node download-release.mjs",
     "build": "cd scripts && node build.mjs",
     "download-depot-tools": "cd scripts && node download-depot-tools.mjs",
     "download-dawn": "cd scripts && node download-dawn.mjs",
@@ -28,7 +26,8 @@
     "upload-release": "cd scripts && node upload-release.mjs",
     "release": "cd scripts && node release.mjs",
     "clean": "cd scripts && node clean.mjs",
-    "test": "npx @kmamal/testing"
+    "test": "npx @kmamal/testing",
+    "publish-platforms": "cd scripts && node publish-platforms.mjs"
   },
   "config": {
     "depotTools": {
@@ -43,10 +42,16 @@
   "devDependencies": {
     "@kmamal/testing": "0.0.34",
     "@types/node": "26.6.11",
+    "modern-tar": "0.8.7",
     "node-addon-api": "8.9.2",
     "node-gyp": "13.2.0"
   },
-  "dependencies": {
-    "modern-tar": "0.8.7"
+  "optionalDependencies": {
+    "@kmamal/gpu-linux-x64": "1.0.0-11",
+    "@kmamal/gpu-linux-arm64": "1.0.0-11",
+    "@kmamal/gpu-darwin-x64": "1.0.0-11",
+    "@kmamal/gpu-darwin-arm64": "1.0.0-11",
+    "@kmamal/gpu-win32-x64": "1.0.0-11",
+    "@kmamal/gpu-win32-arm64": "1.0.0-11"
   }
 }

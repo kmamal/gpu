@@ -11,6 +11,19 @@ It should work on Linux (X11 and Wayland), Mac, and Windows.
 Prebuilt binaries exist for x64 and arm architectures on all supported platforms.
 
 
+## Installation
+
+```bash
+npm install @kmamal/gpu
+```
+
+The prebuilt binaries come in a separate package for each platform, like `@kmamal/gpu-linux-x64`, which npm installs automatically as an optional dependency.
+No install scripts run, so there is nothing to approve.
+
+Don't install with `--omit=optional`, since that leaves out the binaries.
+On other platforms, or to use your own build, see [Building from source](docs/building-from-source.md).
+
+
 ## Instructions
 
 The [examples](https://github.com/kmamal/gpu/tree/master/examples) show how to use this package.

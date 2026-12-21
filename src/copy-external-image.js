@@ -1,4 +1,4 @@
-const { globals: { GPUTexture, GPUTextureUsage } } = require('../dist/dawn.node')
+const { globals: { GPUTexture, GPUTextureUsage } } = require('./bindings.js')
 
 const { COPY_DST, RENDER_ATTACHMENT } = GPUTextureUsage
 

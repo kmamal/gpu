@@ -7,9 +7,5 @@
     "@kmamal/gpu": "*",
     "@kmamal/image": "*",
     "@kmamal/sdl": "*"
-  },
-  "allowScripts": {
-    "@kmamal/gpu": true,
-    "@kmamal/sdl": true
   }
 }

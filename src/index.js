@@ -3,7 +3,7 @@ const {
 	renderGPUDeviceToWindow,
 	getWindowCapabilities,
 	globals,
-} = require('../dist/dawn.node')
+} = require('./bindings.js')
 const { copyExternalImageToTexture, registerDevice } = require('./copy-external-image')
 
 const { requestDevice: nativeRequestDevice } = globals.GPUAdapter.prototype
