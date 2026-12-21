@@ -32,6 +32,7 @@ await Fs.promises.mkdir(C.dir.build, { recursive: true })
 let CFLAGS
 let LDFLAGS
 let crossCompileFlag
+let msvcRuntimeFlags = []
 let backendFlags = []
 if (C.platform === 'darwin') {
 	let arch = process.env.CROSS_COMPILE_ARCH ?? C.arch
@@ -57,6 +58,12 @@ else if (C.platform === 'linux') {
 		'-DDAWN_USE_WAYLAND=ON',
 	]
 }
+else if (C.platform === 'win32') {
+	msvcRuntimeFlags = [
+		'-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded',
+		'-DABSL_MSVC_STATIC_RUNTIME=ON',
+	]
+}
 
 execSync(`cmake ${[
 	'-S',
@@ -78,6 +85,7 @@ execSync(`cmake ${[
 	'-DDAWN_FORCE_SYSTEM_COMPONENT_LOAD=ON',
 	'-DDAWN_SUPPORTS_CXX_MODULES=OFF',
 	crossCompileFlag,
+	...msvcRuntimeFlags,
 	...backendFlags,
 ].filter(Boolean).join(' ')}`, {
 	stdio: 'inherit',
