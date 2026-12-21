@@ -22,3 +22,10 @@ process.chdir(C.dir.dawn)
 execSync(`git apply --ignore-space-change --ignore-whitespace "${Path.join(C.dir.root, 'dawn.patch')}"`, {
 	stdio: 'inherit',
 })
+
+if (C.platform === 'win32') {
+	await Fs.promises.copyFile(
+		Path.join(C.dir.root, 'src/NodeApiHost.cpp'),
+		Path.join(C.dir.dawn, 'src/dawn/node/NodeApiHost.cpp'),
+	)
+}

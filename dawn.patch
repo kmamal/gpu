@@ -95,7 +95,7 @@ index e847ee6da..453d27b3f 100644
  # libdawn_proc
  #   Only built when not building for Emscripten
 diff --git a/src/dawn/node/CMakeLists.txt b/src/dawn/node/CMakeLists.txt
-index f28474bfa..cb98a384e 100644
+index f28474bfa3..cb485da709 100644
 --- a/src/dawn/node/CMakeLists.txt
 +++ b/src/dawn/node/CMakeLists.txt
 @@ -113,6 +113,7 @@ target_link_libraries(dawn_node
@@ -106,6 +106,20 @@ index f28474bfa..cb98a384e 100644
  )
  target_include_directories(dawn_node
      PRIVATE
+@@ -170,6 +171,13 @@ if (WIN32)
+     )
+     add_custom_target(napi-symbols DEPENDS "${NAPI_SYMBOLS_LIB}")
+     add_dependencies(dawn_node napi-symbols)
+     target_link_libraries(dawn_node PRIVATE "${NAPI_SYMBOLS_LIB}")
++    if(MSVC AND NODE_API_BINARY_FILE STREQUAL "node.exe")
++        target_sources(dawn_node PRIVATE NodeApiHost.cpp)
++        set_source_files_properties(NodeApiHost.cpp PROPERTIES
++            COMPILE_DEFINITIONS "DAWN_NODE_API_IMPORT_NAME=\"${NODE_API_BINARY_FILE}\"")
++        target_link_options(dawn_node PRIVATE "/DELAYLOAD:${NODE_API_BINARY_FILE}")
++        target_link_libraries(dawn_node PRIVATE delayimp)
++    endif()
+ else()
+     # Generate the NapiSymbols.h file from the Napi symbol list
 diff --git a/src/dawn/node/Module.cpp b/src/dawn/node/Module.cpp
 index cb70833c7..63b2fe276 100644
 --- a/src/dawn/node/Module.cpp
