@@ -95,7 +95,7 @@ index e847ee6da..453d27b3f 100644
  # libdawn_proc
  #   Only built when not building for Emscripten
 diff --git a/src/dawn/node/CMakeLists.txt b/src/dawn/node/CMakeLists.txt
-index f28474bfa..cb98a384e 100644
+index f28474bfa..baddeb770 100644
 --- a/src/dawn/node/CMakeLists.txt
 +++ b/src/dawn/node/CMakeLists.txt
 @@ -113,6 +113,7 @@ target_link_libraries(dawn_node
@@ -106,6 +106,20 @@ index f28474bfa..cb98a384e 100644
  )
  target_include_directories(dawn_node
      PRIVATE
+@@ -170,7 +171,12 @@ if (WIN32)
+     )
+     add_custom_target(napi-symbols DEPENDS "${NAPI_SYMBOLS_LIB}")
+     add_dependencies(dawn_node napi-symbols)
+-    target_link_libraries(dawn_node PRIVATE "${NAPI_SYMBOLS_LIB}")
++    target_link_libraries(dawn_node PRIVATE "${NAPI_SYMBOLS_LIB}" delayimp)
++    target_sources(dawn_node PRIVATE "WinDelayLoadHook.cpp")
++    set_source_files_properties("WinDelayLoadHook.cpp" PROPERTIES
++        COMPILE_DEFINITIONS "NODE_API_BINARY_FILE=\"${NODE_API_BINARY_FILE}\""
++    )
++    target_link_options(dawn_node PRIVATE "/DELAYLOAD:${NODE_API_BINARY_FILE}")
+ else()
+     # Generate the NapiSymbols.h file from the Napi symbol list
+     set(NAPI_SYMBOLS_H "${DAWN_NODE_GEN_DIR}/NapiSymbols.h")
 diff --git a/src/dawn/node/Module.cpp b/src/dawn/node/Module.cpp
 index cb70833c7..63b2fe276 100644
 --- a/src/dawn/node/Module.cpp
@@ -478,6 +492,34 @@ index cb70833c7..63b2fe276 100644
  #ifdef DAWN_EMIT_COVERAGE
      Coverage* coverage = new Coverage();
      auto coverage_provider = Napi::Object::New(env);
+diff --git a/src/dawn/node/WinDelayLoadHook.cpp b/src/dawn/node/WinDelayLoadHook.cpp
+new file mode 100644
+index 000000000..c07205a08
+--- /dev/null
++++ b/src/dawn/node/WinDelayLoadHook.cpp
+@@ -0,0 +1,22 @@
++#include <windows.h>
++#include <delayimp.h>
++
++#include <cstring>
++
++namespace {
++
++FARPROC WINAPI LoadNodeApiHook(unsigned event, PDelayLoadInfo info) {
++    if (event != dliNotePreLoadLibrary || _stricmp(info->szDll, NODE_API_BINARY_FILE) != 0) {
++        return nullptr;
++    }
++
++    HMODULE module = GetModuleHandleW(L"libnode.dll");
++    if (module == nullptr) {
++        module = GetModuleHandleW(nullptr);
++    }
++    return reinterpret_cast<FARPROC>(module);
++}
++
++}  // namespace
++
++extern "C" const PfnDliHook __pfnDliNotifyHook2 = LoadNodeApiHook;
 diff --git a/src/dawn/node/binding/AsyncRunner.cpp b/src/dawn/node/binding/AsyncRunner.cpp
 index 5f3f2a298..433008302 100644
 --- a/src/dawn/node/binding/AsyncRunner.cpp
